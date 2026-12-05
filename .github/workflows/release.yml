@@ -68,6 +68,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
     - name: Download all build artifacts
       uses: actions/download-artifact@v4
       with:
@@ -76,7 +79,7 @@ jobs:
     - name: Publish GitHub Release
       env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+          TAG: $${{ inputs.tag || github.ref_name }}
       run: |
         mapfile -d '' -t ALL_FILES < <(find artifacts -type f -print0)
         ASSETS=()
@@ -84,7 +87,7 @@ jobs:
         for f in "${ALL_FILES[@]}"; do
         base="$(basename "$f")"
         if [[ -z "${SEEN_NAMES[$base]:-}" ]]; then
-        SEEN_NAMES["$base"]=1
+        SEEN_NAMES["$base"]="1"
         ASSETS+=("$f")
         fi
         done
