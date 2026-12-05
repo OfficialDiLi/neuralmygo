@@ -61,13 +61,8 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
           name: build-${{ matrix.name }}
-          path: |
-            build/*/*.dmg
-            build/*/*-setup-*.exe
-            build/*/*.deb
-            build/*/*.rpm
-            build/*/*.tar.gz
-            build/*/install.sh
+          path: build/
+          if-no-files-found: warn
 
   publish:
     needs: build
@@ -79,11 +74,20 @@ jobs:
           path: artifacts/
 
     - name: Publish GitHub Release
-    env:
-      GH_TOKEN: ${{ github.token }}
-      TAG: ${{ inputs.tag || github.ref_name }}
+      env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
       run: |
-        mapfile -d '' -t ASSETS < <(find artifacts -type f -print0)
+        mapfile -d '' -t ALL_FILES < <(find artifacts -type f -print0)
+        ASSETS=()
+        declare -A SEEN_NAMES
+        for f in "${ALL_FILES[@]}"; do
+        base="$(basename "$f")"
+        if [[ -z "${SEEN_NAMES[$base]:-}" ]]; then
+        SEEN_NAMES["$base"]=1
+        ASSETS+=("$f")
+        fi
+        done
         if [ "${#ASSETS[@]}" -eq 0 ]; then
         echo "No release assets found in artifacts/"
         exit 1
