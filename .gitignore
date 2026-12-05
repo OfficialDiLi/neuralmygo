@@ -1,0 +1,21 @@
+# MyGo build & cache
+/build/
+/.mygo/
+mygo_windows_*.syso
+
+# Go binaries & test artifacts
+/neuralmygo
+/neuralmygo.exe
+*.test
+*.out
+coverage.*
+
+# Runtime data (downloaded MNIST, photos, model.npz, charts, settings.json)
+/data/
+
+# Local tooling & editor/OS files
+/.agents/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
