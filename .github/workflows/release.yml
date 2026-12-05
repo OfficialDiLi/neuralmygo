@@ -79,11 +79,16 @@ jobs:
           path: artifacts/
 
     - name: Publish GitHub Release
-      env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag || github.ref_name }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag || github.ref_name }}
       run: |
+        mapfile -d '' -t ASSETS < <(find artifacts -type f -print0)
+        if [ "${#ASSETS[@]}" -eq 0 ]; then
+        echo "No release assets found in artifacts/"
+        exit 1
+        fi
         gh release create "$TAG" \
-        artifacts/**/* \
+        "${ASSETS[@]}" \
         --title "$TAG" \
         --generate-notes
