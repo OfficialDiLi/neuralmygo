@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+    - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+          go-version-file: go.mod
+
+    - name: Run tests
+      run: go test ./...
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - name: macOS Universal
+          os: macos-latest
+          platforms: darwin/universal
+        - name: Windows
+          os: windows-latest
+          platforms: windows/amd64,windows/arm64
+        - name: Linux
+          os: ubuntu-latest
+          platforms: linux/amd64,linux/arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+          go-version-file: go.mod
+
+    - name: Build release bundle
+      run: go tool mygo build -platform "${{ matrix.platforms }}"
+
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v4
+      with:
+          name: build-${{ matrix.name }}
+          path: |
+            build/*/*.dmg
+            build/*/*-setup-*.exe
+            build/*/*.deb
+            build/*/*.rpm
+            build/*/*.tar.gz
+            build/*/install.sh
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+    - name: Download all build artifacts
+      uses: actions/download-artifact@v4
+      with:
+          path: artifacts/
+
+    - name: Publish GitHub Release
+      env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+      run: |
+        gh release create "$TAG" \
+        artifacts/**/* \
+        --title "$TAG" \
+        --generate-notes
